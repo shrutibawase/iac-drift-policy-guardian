@@ -4,6 +4,7 @@ import argparse
 import json
 from typing import Dict
 
+from drift_guardian.audit_orchestrator import PRPlanAndDriftAuditPipeline
 from drift_guardian.opa_policy_engine import OPAPolicyEngine
 from drift_guardian.remediation_planner import GitOpsRemediationPlanner
 from drift_guardian.state_drift import TerraformDriftAnalyzer, TerraformResource
@@ -126,12 +127,71 @@ def _print_human_summary(result: Dict[str, object]) -> None:
         print(json.dumps(result, indent=2))
 
 
+def run_pr_audit_demo() -> Dict[str, object]:
+    """Simulate shift-left Terraform tfplan.json audit with CIS scoring and HMAC waivers."""
+    pipeline = PRPlanAndDriftAuditPipeline()
+    tfplan = {
+        "resource_changes": [
+            {
+                "address": "azurerm_storage_account.analytics_lake",
+                "type": "azurerm_storage_account",
+                "change": {
+                    "actions": ["create"],
+                    "after": {
+                        "public_network_access_enabled": False,
+                        "min_tls_version": "TLS1_2",
+                        "tags": {"Owner": "data-eng", "Environment": "prod"},  # missing CostCenter (WARN)
+                    },
+                },
+            },
+            {
+                "address": "azurerm_mssql_database.payments_db",
+                "type": "azurerm_mssql_database",
+                "change": {
+                    "actions": ["delete", "create"],  # destructive stateful replace!
+                    "after": {
+                        "encrypted": True,
+                        "kms_key_id": "kv-prod-key",
+                        "tags": {"Owner": "payments", "Environment": "prod", "CostCenter": "CC-202"},
+                    },
+                },
+            },
+        ]
+    }
+    waiver = pipeline.exception_ledger.issue_waiver(
+        waiver_id="WVR-2027-01",
+        rule_id="OPA-005-MANDATORY-FINOPS-TAGS",
+        address="azurerm_storage_account.analytics_lake",
+        approver="finops-lead@company.io",
+        ttl_seconds=3600,
+    )
+    res = pipeline.audit_pull_request(tfplan, waivers=[waiver])
+    return {
+        "gate_verdict": res["gate_verdict"],
+        "total_changes": res["total_changes"],
+        "stateful_replacements": res["stateful_replacements"],
+        "cis_compliance_pct": res["cis_compliance_pct"],
+        "cis_grade": res["cis_grade"],
+        "applied_waivers": res["applied_waivers"],
+        "pr_markdown_lines": len(res["pr_markdown"].splitlines()),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Terraform Drift Detection & OPA/Rego Policy-as-Code Guardian CLI"
     )
+    parser.add_argument(
+        "--audit-pr",
+        action="store_true",
+        help="Run shift-left tfplan.json, CIS benchmark scoring, and PR Markdown gate demo",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON drift & OPA audit report")
     args = parser.parse_args()
+
+    if args.audit_pr:
+        print(json.dumps(run_pr_audit_demo(), indent=2))
+        return
 
     result = run_drift_and_policy_demo()
     if args.json:
