@@ -1,0 +1,3 @@
+# Core Terraform drift analyzer & OPA/Rego policy engine use Python 3.11+ stdlib only.
+# Optional rich CLI formatting:
+rich>=13.7.0
