@@ -1,0 +1,6 @@
+apiVersion: v2
+name: iac-guardian
+description: Terraform Infrastructure Drift Detection, OPA/Rego & CIS Compliance Guardian
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

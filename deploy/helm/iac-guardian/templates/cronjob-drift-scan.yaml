@@ -1,0 +1,25 @@
+{{- if .Values.driftScanCron.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "iac-guardian.fullname" . }}-daily-drift-scan
+  labels:
+    {{- include "iac-guardian.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.driftScanCron.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: drift-scanner
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              securityContext:
+                {{- toYaml .Values.securityContext | nindent 16 }}
+              command: ["python", "cli.py", "--json"]
+{{- end }}
