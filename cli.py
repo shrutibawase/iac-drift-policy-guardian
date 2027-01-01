@@ -186,8 +186,24 @@ def main() -> None:
         action="store_true",
         help="Run shift-left tfplan.json, CIS benchmark scoring, and PR Markdown gate demo",
     )
+    parser.add_argument(
+        "--serve",
+        action="store_true",
+        help="Start HTTP /audit-plan webhook & Prometheus /metrics exporter",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=9118,
+        help="Port for IaC Policy HTTP & Prometheus metrics server (default: 9118)",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON drift & OPA audit report")
     args = parser.parse_args()
+
+    if args.serve:
+        from drift_guardian.policy_http_server import serve_iac_guardian_http
+        serve_iac_guardian_http(port=args.port)
+        return
 
     if args.audit_pr:
         print(json.dumps(run_pr_audit_demo(), indent=2))
