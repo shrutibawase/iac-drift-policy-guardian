@@ -1,0 +1,63 @@
+{
+  "uid": "iac-drift-policy-guardian-v1",
+  "title": "IaC Drift & Policy Guardian — Terraform Plan Gate & CIS Compliance",
+  "tags": ["terraform", "opa", "rego", "cis", "drift", "gitops"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Shift-Left PR Plan Audits (PASS / WARN / BLOCK)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (verdict) (rate(iac_guardian_plan_audits_total[5m]))",
+          "legendFormat": "{{verdict}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "CIS Benchmark Compliance Score (%)",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "iac_guardian_cis_compliance_pct",
+          "legendFormat": "CIS Compliance %"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Out-of-Band Drifted & Shadow Cloud Resources",
+      "type": "stat",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "iac_guardian_drifted_resources_total",
+          "legendFormat": "Drifted"
+        },
+        {
+          "expr": "iac_guardian_shadow_resources_total",
+          "legendFormat": "Shadow"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "OPA Policy Violations by Severity (DENY / WARN)",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (severity) (rate(iac_guardian_policy_violations_total[5m]))",
+          "legendFormat": "{{severity}}"
+        }
+      ]
+    }
+  ]
+}
